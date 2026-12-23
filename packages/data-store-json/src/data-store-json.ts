@@ -58,7 +58,18 @@ type LocalRecords = Required<
  */
 export class DataStoreJson implements IAgentPlugin {
   readonly methods: IDataStore & IDataStoreORM
-  readonly schema = { ...schema.IDataStore, ...schema.IDataStoreORM }
+  readonly schema = {
+    components: {
+      schemas: {
+        ...schema.IDataStore.components.schemas,
+        ...schema.IDataStoreORM.components.schemas,
+      },
+      methods: {
+        ...schema.IDataStore.components.methods,
+        ...schema.IDataStoreORM.components.methods,
+      },
+    },
+  }
 
   private readonly cacheTree: LocalRecords
   private readonly notifyUpdate: DiffCallback

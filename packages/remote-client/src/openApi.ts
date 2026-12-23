@@ -28,25 +28,28 @@ export const getOpenApiSchema = (
   const xMethods: Record<string, any> = {}
 
   for (const method of exposedMethods) {
+    // plugins are not required to provide a schema, so it can be missing for some of the exposed methods
+    const methodSchema = agentSchema.components.methods[method]
+    // OpenAPI requires a description for every response
+    const description = methodSchema?.description ?? method
+
     const pathItemObject: OpenAPIV3.PathItemObject = {
       post: {
         operationId: method,
-        description: agentSchema.components.methods[method].description,
+        description,
         requestBody: {
           content: {
             'application/json': {
-              schema: agentSchema.components.methods[method].arguments,
+              schema: methodSchema?.arguments ?? { type: 'object' },
             },
           },
         },
         responses: {
           200: {
             // TODO returnType description
-            description: agentSchema.components.methods[method].description,
+            description,
             content: {
-              'application/json; charset=utf-8': {
-                schema: agentSchema.components.methods[method].returnType,
-              },
+              'application/json; charset=utf-8': methodSchema ? { schema: methodSchema.returnType } : {},
             },
           },
           400: {
@@ -61,7 +64,9 @@ export const getOpenApiSchema = (
       },
     }
     paths[basePath + '/' + method] = pathItemObject
-    xMethods[method] = agentSchema.components.methods[method]
+    if (methodSchema) {
+      xMethods[method] = methodSchema
+    }
   }
 
   const openApi: OpenAPIV3.Document & { 'x-methods'?: Record<string, any> } = {
